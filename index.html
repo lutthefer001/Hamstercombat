@@ -1,0 +1,873 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Hamster Kombat</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Orbitron:wght@700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link rel="shortcut icon" href="./coin-us-dollar_icon-icons.com_51029.png" type="image/x-icon">
+<style>
+  :root {
+    --gold: #f3ba2f;
+    --gold2: #ffd966;
+    --amber: #ff9d00;
+    --bg: #07080d;
+    --panel: rgba(255,255,255,0.04);
+    --border: rgba(255,255,255,0.07);
+    --red: #ff4757;
+    --green: #2ed573;
+    --blue: #1e90ff;
+    --purple: #a55eea;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body, html {
+    height: 100%; width: 100%;
+    background: var(--bg);
+    color: #fff;
+    font-family: 'Rajdhani', sans-serif;
+    overflow: hidden;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+  }
+
+  /* ── CANVAS BG ── */
+  #bg-canvas {
+    position: fixed; inset: 0;
+    z-index: 0;
+  }
+
+  /* ── MAIN LAYOUT ── */
+  .app {
+    position: relative; z-index: 1;
+    display: flex; flex-direction: column;
+    height: 100dvh;
+    align-items: center;
+    padding: 0 16px;
+    padding-top: max(env(safe-area-inset-top), 12px);
+    padding-bottom: max(env(safe-area-inset-bottom), 16px);
+    gap: 0;
+  }
+
+  /* ── TOP BAR ── */
+  .top-bar {
+    width: 100%; max-width: 440px;
+    display: flex; align-items: center; gap: 10px;
+    margin-bottom: 10px;
+  }
+
+  .league-badge {
+    flex: 1;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 8px 14px;
+    display: flex; align-items: center; gap: 10px;
+    backdrop-filter: blur(20px);
+  }
+
+  .league-icon {
+    width: 36px; height: 36px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+    background: conic-gradient(from 180deg, #f3ba2f, #ff9d00, #f3ba2f);
+    box-shadow: 0 0 12px rgba(243,186,47,0.5);
+    flex-shrink: 0;
+  }
+
+  .league-texts { flex: 1; min-width: 0; }
+  .league-name {
+    font-family: 'Orbitron', monospace;
+    font-size: 11px; font-weight: 700;
+    letter-spacing: 1.5px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .league-sub { font-size: 10px; color: #555; margin-top: 1px; }
+
+  .stat-pill {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 8px 12px;
+    text-align: center;
+    backdrop-filter: blur(20px);
+    flex-shrink: 0;
+  }
+  .stat-pill .lbl { font-size: 9px; color: #555; text-transform: uppercase; letter-spacing: 1px; }
+  .stat-pill .val { font-size: 15px; font-weight: 700; color: var(--green); }
+
+  /* ── BALANCE ── */
+  .balance-wrap {
+    text-align: center;
+    margin-bottom: 4px;
+  }
+  .balance-main {
+    font-family: 'Orbitron', monospace;
+    font-size: clamp(36px, 10vw, 52px);
+    font-weight: 900;
+    background: linear-gradient(135deg, #fff 0%, #f3ba2f 60%, #ff9d00 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    filter: drop-shadow(0 0 20px rgba(243,186,47,0.35));
+    display: flex; align-items: center; justify-content: center; gap: 10px;
+    line-height: 1;
+  }
+  .balance-icon {
+    width: 40px; height: 40px;
+    -webkit-text-fill-color: initial;
+    filter: drop-shadow(0 0 8px rgba(243,186,47,0.6));
+    flex-shrink: 0;
+  }
+  .balance-sub { font-size: 12px; color: #444; margin-top: 3px; letter-spacing: 1px; }
+
+  /* ── PROGRESS BAR ── */
+  .progress-track {
+    width: 100%; max-width: 440px;
+    background: rgba(255,255,255,0.05);
+    border-radius: 999px;
+    height: 5px;
+    margin-bottom: 10px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+  }
+  .progress-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--amber), var(--gold));
+    box-shadow: 0 0 8px rgba(243,186,47,0.6);
+    transition: width 0.4s cubic-bezier(0.22,1,0.36,1);
+  }
+
+  /* ── CLICKER ── */
+  .clicker-zone {
+    flex: 1;
+    display: flex; align-items: center; justify-content: center;
+    position: relative;
+    width: 100%;
+  }
+
+  .orb-wrap {
+    position: relative;
+    width: min(75vw, 300px);
+    height: min(75vw, 300px);
+  }
+
+  /* Spinning ring */
+  .ring {
+    position: absolute; inset: -18px;
+    border-radius: 50%;
+    border: 2px solid transparent;
+    background: conic-gradient(from 0deg, rgba(243,186,47,0.6) 0%, transparent 40%, rgba(255,157,0,0.4) 60%, transparent 80%, rgba(243,186,47,0.6) 100%) border-box;
+    animation: spin 8s linear infinite;
+    pointer-events: none;
+  }
+  .ring2 {
+    position: absolute; inset: -32px;
+    border-radius: 50%;
+    border: 1px solid transparent;
+    background: conic-gradient(from 180deg, rgba(243,186,47,0.2) 0%, transparent 50%, rgba(243,186,47,0.2) 100%) border-box;
+    animation: spin 14s linear infinite reverse;
+    pointer-events: none;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Glow pulse */
+  .orb-glow {
+    position: absolute; inset: -40px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(243,186,47,0.12) 0%, transparent 70%);
+    animation: pulse-glow 2.5s ease-in-out infinite;
+    pointer-events: none;
+  }
+  @keyframes pulse-glow {
+    0%,100% { transform: scale(1); opacity: 0.7; }
+    50% { transform: scale(1.15); opacity: 1; }
+  }
+
+  .hamster-btn {
+    width: 100%; height: 100%;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #ffe066 0%, #f3ba2f 40%, #b8860b 75%, #7a5800 100%);
+    border: none;
+    cursor: pointer;
+    position: relative;
+    overflow: hidden;
+    box-shadow:
+      0 0 60px rgba(243,186,47,0.25),
+      0 20px 60px rgba(0,0,0,0.6),
+      inset 0 1px 0 rgba(255,255,255,0.3),
+      inset 0 -4px 12px rgba(0,0,0,0.4);
+    transition: transform 0.08s cubic-bezier(0,0,0.2,1), box-shadow 0.08s;
+    display: flex; align-items: center; justify-content: center;
+  }
+
+  .hamster-btn::before {
+    content: '';
+    position: absolute; inset: 0;
+    border-radius: 50%;
+    background: radial-gradient(circle at 40% 25%, rgba(255,255,255,0.35) 0%, transparent 55%);
+    pointer-events: none;
+  }
+
+  .hamster-btn:active, .hamster-btn.pressed {
+    transform: scale(0.91);
+    box-shadow:
+      0 0 30px rgba(243,186,47,0.4),
+      0 8px 20px rgba(0,0,0,0.6),
+      inset 0 4px 12px rgba(0,0,0,0.5);
+  }
+
+  .hamster-img {
+    width: 78%; height: 78%;
+    object-fit: contain;
+    pointer-events: none;
+    filter: drop-shadow(0 8px 24px rgba(0,0,0,0.5));
+    transition: transform 0.08s;
+    position: relative; z-index: 1;
+  }
+
+  /* ── ENERGY BAR ── */
+  .energy-section {
+    width: 100%; max-width: 440px;
+    margin-bottom: 12px;
+  }
+  .energy-header {
+    display: flex; justify-content: space-between;
+    font-size: 11px; color: #555; margin-bottom: 5px;
+    text-transform: uppercase; letter-spacing: 1px;
+  }
+  .energy-val { color: var(--blue); font-weight: 700; }
+  .energy-track {
+    height: 7px;
+    background: rgba(255,255,255,0.05);
+    border-radius: 999px;
+    overflow: hidden;
+    border: 1px solid rgba(255,255,255,0.06);
+  }
+  .energy-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #1e90ff, #00d2ff);
+    box-shadow: 0 0 8px rgba(30,144,255,0.7);
+    transition: width 0.3s ease;
+  }
+
+  /* ── BOTTOM CARDS ── */
+  .bottom-grid {
+    width: 100%; max-width: 440px;
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 10px;
+  }
+
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 14px 10px;
+    text-align: center;
+    cursor: pointer;
+    backdrop-filter: blur(20px);
+    transition: transform 0.15s, background 0.15s, border-color 0.15s;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .card::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: linear-gradient(135deg, rgba(255,255,255,0.04) 0%, transparent 100%);
+    pointer-events: none;
+  }
+
+  .card:active { transform: translateY(-4px) scale(0.97); background: rgba(255,255,255,0.07); }
+
+  .card-icon {
+    font-size: 20px;
+    margin-bottom: 5px;
+    display: block;
+  }
+  .card-label {
+    font-size: 9px; color: #555;
+    text-transform: uppercase; letter-spacing: 0.8px;
+    display: block;
+  }
+  .card-val {
+    font-size: 13px; font-weight: 700;
+    margin-top: 3px; display: block;
+    color: var(--gold);
+  }
+  .card-btn-label {
+    font-size: 10px; color: #888;
+    margin-top: 2px; display: block;
+  }
+
+  /* ── FLOATING TEXTS ── */
+  .float-txt {
+    position: fixed;
+    font-family: 'Orbitron', monospace;
+    font-size: 28px; font-weight: 900;
+    pointer-events: none; z-index: 9999;
+    color: var(--gold);
+    text-shadow: 0 0 12px rgba(243,186,47,0.8), 0 2px 4px rgba(0,0,0,0.5);
+    animation: floatAnim 0.9s cubic-bezier(0.22,1,0.36,1) forwards;
+    white-space: nowrap;
+  }
+  @keyframes floatAnim {
+    0%   { opacity: 1; transform: translateY(0) scale(0.7); }
+    20%  { transform: translateY(-20px) scale(1.1); }
+    100% { opacity: 0; transform: translateY(-130px) scale(0.9); }
+  }
+
+  /* ── NOTIFICATION ── */
+  .notif {
+    position: fixed; top: 80px; left: 50%;
+    transform: translateX(-50%) translateY(-20px);
+    background: rgba(20,20,20,0.95);
+    border: 1px solid var(--gold);
+    border-radius: 16px;
+    padding: 10px 22px;
+    font-size: 13px; font-weight: 600;
+    color: var(--gold);
+    box-shadow: 0 0 20px rgba(243,186,47,0.25);
+    z-index: 9999;
+    opacity: 0;
+    transition: opacity 0.3s, transform 0.3s;
+    pointer-events: none;
+    white-space: nowrap;
+  }
+  .notif.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* ── PARTICLE ── */
+  .particle {
+    position: fixed;
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 999;
+    animation: particleAnim 0.7s ease-out forwards;
+  }
+  @keyframes particleAnim {
+    0%   { opacity: 1; transform: translate(0,0) scale(1); }
+    100% { opacity: 0; transform: translate(var(--px), var(--py)) scale(0); }
+  }
+
+  /* ── MODAL ── */
+  .modal-overlay {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.85);
+    backdrop-filter: blur(12px);
+    z-index: 10000;
+    display: flex; align-items: flex-end; justify-content: center;
+    opacity: 0; pointer-events: none;
+    transition: opacity 0.3s;
+  }
+  .modal-overlay.open { opacity: 1; pointer-events: all; }
+
+  .modal {
+    width: 100%; max-width: 440px;
+    background: #0e0f16;
+    border: 1px solid var(--border);
+    border-radius: 28px 28px 0 0;
+    padding: 28px 24px max(env(safe-area-inset-bottom),24px);
+    transform: translateY(100%);
+    transition: transform 0.4s cubic-bezier(0.22,1,0.36,1);
+  }
+  .modal-overlay.open .modal { transform: translateY(0); }
+
+  .modal-handle {
+    width: 40px; height: 4px;
+    background: rgba(255,255,255,0.15);
+    border-radius: 999px;
+    margin: 0 auto 20px;
+  }
+  .modal-title {
+    font-family: 'Orbitron', monospace;
+    font-size: 18px; font-weight: 900;
+    text-align: center; margin-bottom: 20px;
+    color: var(--gold);
+  }
+  .boost-item {
+    background: rgba(255,255,255,0.03);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 16px;
+    display: flex; align-items: center; gap: 14px;
+    margin-bottom: 10px;
+    cursor: pointer;
+    transition: background 0.2s, border-color 0.2s;
+  }
+  .boost-item:active { background: rgba(255,255,255,0.07); border-color: var(--gold); }
+  .boost-icon { font-size: 28px; width: 48px; text-align: center; }
+  .boost-info { flex: 1; }
+  .boost-name { font-size: 15px; font-weight: 700; }
+  .boost-desc { font-size: 11px; color: #555; margin-top: 2px; }
+  .boost-cost {
+    font-family: 'Orbitron', monospace;
+    font-size: 13px; font-weight: 700;
+    color: var(--gold);
+    display: flex; align-items: center; gap: 5px;
+  }
+  .modal-close {
+    width: 100%; padding: 14px;
+    background: rgba(255,255,255,0.05);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    color: #666; font-size: 14px; font-weight: 600;
+    cursor: pointer; margin-top: 6px;
+    font-family: 'Rajdhani', sans-serif;
+  }
+  .modal-close:active { background: rgba(255,255,255,0.1); color: #999; }
+</style>
+</head>
+<body>
+
+<canvas id="bg-canvas"></canvas>
+
+<div class="notif" id="notif"></div>
+
+<!-- BOOST MODAL -->
+<div class="modal-overlay" id="modal">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title">⚡ KUCHAYTIRISHLAR</div>
+
+    <div class="boost-item" onclick="buyBoost('multitap')">
+      <div class="boost-icon">👆</div>
+      <div class="boost-info">
+        <div class="boost-name">Multi-Tap</div>
+        <div class="boost-desc">Har bir bosishda +0.5 coin</div>
+      </div>
+      <div class="boost-cost" id="boost-tap-cost">🪙 —</div>
+    </div>
+
+    <div class="boost-item" onclick="buyBoost('energy')">
+      <div class="boost-icon">🔋</div>
+      <div class="boost-info">
+        <div class="boost-name">Energiya +500</div>
+        <div class="boost-desc">Maksimal energiyani oshirish</div>
+      </div>
+      <div class="boost-cost" id="boost-energy-cost">🪙 —</div>
+    </div>
+
+    <div class="boost-item" onclick="buyBoost('regen')">
+      <div class="boost-icon">⚡</div>
+      <div class="boost-info">
+        <div class="boost-name">Tez Tiklanish</div>
+        <div class="boost-desc">Energiya tiklash 2x tezroq</div>
+      </div>
+      <div class="boost-cost" id="boost-regen-cost">🪙 —</div>
+    </div>
+
+    <button class="modal-close" onclick="closeModal()">Yopish</button>
+  </div>
+</div>
+
+<!-- MAIN APP -->
+<div class="app">
+
+  <!-- TOP BAR -->
+  <div class="top-bar">
+    <div class="league-badge">
+      <div class="league-icon" id="league-icon">🥉</div>
+      <div class="league-texts">
+        <div class="league-name" id="league-name">BOSHLANG'ICH</div>
+        <div class="league-sub" id="league-sub">Keyingi: 1,000 gacha</div>
+      </div>
+    </div>
+    <div class="stat-pill">
+      <div class="lbl">Tap kuchi</div>
+      <div class="val" id="power-disp">+1.0</div>
+    </div>
+  </div>
+   <!-- https://cryptologos.cc/logos/tether-usdt-logo.jpg -->
+  <!-- BALANCE -->
+  <div class="balance-wrap">
+    <div class="balance-main">
+      <img src="./coin-us-dollar_icon-icons.com_51029.png" class="balance-icon" alt="">
+      <span id="bal-disp">0</span>
+    </div>
+    <div class="balance-sub">USDT BALANS</div>
+  </div>
+
+  <!-- PROGRESS -->
+  <div class="progress-track" style="margin-top:8px;">
+    <div class="progress-fill" id="progress-fill" style="width:0%"></div>
+  </div>
+
+  <!-- CLICKER -->
+  <div class="clicker-zone">
+    <div class="orb-wrap">
+      <div class="orb-glow"></div>
+      <div class="ring2"></div>
+      <div class="ring"></div>
+      <button class="hamster-btn" id="hamster-btn" aria-label="Bosing">
+        <img class="hamster-img" src="https://raw.githubusercontent.com/Z4v1er/hamster-kombat/main/hamster.png" 
+             onerror="this.style.fontSize='80px';this.alt='🐹';this.style.objectFit='contain';"
+             alt="🐹">
+      </button>
+    </div>
+  </div>
+
+  <!-- ENERGY -->
+  <div class="energy-section">
+    <div class="energy-header">
+      <span>⚡ Energiya</span>
+      <span class="energy-val"><span id="energy-cur">1000</span> / <span id="energy-max">1000</span></span>
+    </div>
+    <div class="energy-track">
+      <div class="energy-fill" id="energy-fill" style="width:100%"></div>
+    </div>
+  </div>
+
+  <!-- BOTTOM CARDS -->
+  <div class="bottom-grid">
+    <div class="card" onclick="openModal()">
+      <span class="card-icon">⚡</span>
+      <span class="card-label">Kuchaytirish</span>
+      <span class="card-val" id="boost-min-cost">1,000</span>
+      <span class="card-btn-label">dan boshlab</span>
+    </div>
+    <div class="card" onclick="fullRecharge()">
+      <span class="card-icon">🔋</span>
+      <span class="card-label">Zaryadlash</span>
+      <span class="card-val" id="recharge-disp">3 / 3</span>
+      <span class="card-btn-label">bepul</span>
+    </div>
+    <div class="card">
+      <span class="card-icon">🏆</span>
+      <span class="card-label">Reyting</span>
+      <span class="card-val" id="league-rank-disp">#1</span>
+      <span class="card-btn-label">liga</span>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ─── TELEGRAM ───────────────────────────────
+const tg = window.Telegram?.WebApp;
+if(tg){ tg.ready(); tg.expand(); }
+
+// ─── CANVAS BACKGROUND ──────────────────────
+const canvas = document.getElementById('bg-canvas');
+const ctx = canvas.getContext('2d');
+let particles = [];
+
+function resize(){
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+}
+
+function initParticles(){
+  particles = [];
+  const n = 35;
+  for(let i=0;i<n;i++){
+    particles.push({
+      x: Math.random()*canvas.width,
+      y: Math.random()*canvas.height,
+      r: Math.random()*1.5+0.3,
+      dx: (Math.random()-.5)*0.35,
+      dy: (Math.random()-.5)*0.35,
+      o: Math.random()*0.4+0.05,
+      gold: Math.random()>.6
+    });
+  }
+}
+
+// Floating grid lines
+let grid = {offset:0};
+
+function drawBg(){
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+
+  // Deep background gradient
+  const grad = ctx.createRadialGradient(
+    canvas.width*.5, canvas.height*.4, 0,
+    canvas.width*.5, canvas.height*.4, Math.max(canvas.width,canvas.height)*.7
+  );
+  grad.addColorStop(0,'#12100a');
+  grad.addColorStop(0.5,'#0a090f');
+  grad.addColorStop(1,'#06070d');
+  ctx.fillStyle = grad; ctx.fillRect(0,0,canvas.width,canvas.height);
+
+  // Grid lines
+  grid.offset = (grid.offset+0.2)%60;
+  ctx.strokeStyle='rgba(243,186,47,0.03)';
+  ctx.lineWidth=1;
+  for(let x=-60+grid.offset;x<canvas.width+60;x+=60){
+    ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x+canvas.height,canvas.height); ctx.stroke();
+  }
+  for(let y=-60;y<canvas.height+60;y+=60){
+    ctx.beginPath(); ctx.moveTo(0,y+grid.offset); ctx.lineTo(canvas.width,y+grid.offset); ctx.stroke();
+  }
+
+  // Stars
+  particles.forEach(p=>{
+    ctx.beginPath();
+    ctx.arc(p.x,p.y,p.r,0,Math.PI*2);
+    ctx.fillStyle = p.gold
+      ? `rgba(243,186,47,${p.o})`
+      : `rgba(255,255,255,${p.o})`;
+    ctx.fill();
+    p.x+=p.dx; p.y+=p.dy;
+    if(p.x<-10) p.x=canvas.width+10;
+    if(p.x>canvas.width+10) p.x=-10;
+    if(p.y<-10) p.y=canvas.height+10;
+    if(p.y>canvas.height+10) p.y=-10;
+  });
+
+  requestAnimationFrame(drawBg);
+}
+
+window.addEventListener('resize',()=>{resize();initParticles();});
+resize(); initParticles(); drawBg();
+
+// ─── GAME STATE ──────────────────────────────
+const S = {
+  bal: parseFloat(localStorage.getItem('hk_bal'))||0,
+  pwr: parseFloat(localStorage.getItem('hk_pwr'))||1.0,
+  energy: parseFloat(localStorage.getItem('hk_nrg'))||1000,
+  maxEnergy: parseInt(localStorage.getItem('hk_mnrg'))||1000,
+  regenRate: parseFloat(localStorage.getItem('hk_regen'))||1,
+  recharges: parseInt(localStorage.getItem('hk_rch'))||3,
+  lastTime: parseInt(localStorage.getItem('hk_lt'))||Date.now(),
+  tapCost: parseInt(localStorage.getItem('hk_tcost'))||1000,
+  engCost: parseInt(localStorage.getItem('hk_ecost'))||2000,
+  regCost: parseInt(localStorage.getItem('hk_rcost'))||3500,
+};
+
+// Restore energy based on elapsed time
+const elapsed = (Date.now()-S.lastTime)/1000;
+S.energy = Math.min(S.maxEnergy, S.energy + elapsed*S.regenRate);
+
+// ─── LEAGUES ─────────────────────────────────
+const LEAGUES = [
+  {min:0,      name:"BOSHLANG'ICH",  icon:"🥉", color:"#cd7f32", next:1000},
+  {min:1000,   name:"BRONZA",        icon:"🥉", color:"#cd7f32", next:5000},
+  {min:5000,   name:"KUMUSH",        icon:"🥈", color:"#c0c0c0", next:10000},
+  {min:10000,  name:"OLTIN",         icon:"🥇", color:"#f3ba2f", next:25000},
+  {min:25000,  name:"PLATINA",       icon:"💎", color:"#b9f2ff", next:50000},
+  {min:50000,  name:"ELITA",         icon:"👑", color:"#ff9d00", next:100000},
+  {min:100000, name:"MASTER",        icon:"🔥", color:"#ff4757", next:250000},
+  {min:250000, name:"GRANDMASTER",   icon:"⚡", color:"#a55eea", next:null},
+];
+
+function getLeague(bal){
+  for(let i=LEAGUES.length-1;i>=0;i--){
+    if(bal>=LEAGUES[i].min) return LEAGUES[i];
+  }
+  return LEAGUES[0];
+}
+
+// ─── UI ELEMENTS ─────────────────────────────
+const $bal     = document.getElementById('bal-disp');
+const $pwr     = document.getElementById('power-disp');
+const $eCur    = document.getElementById('energy-cur');
+const $eMax    = document.getElementById('energy-max');
+const $eFill   = document.getElementById('energy-fill');
+const $lName   = document.getElementById('league-name');
+const $lSub    = document.getElementById('league-sub');
+const $lIcon   = document.getElementById('league-icon');
+const $lRank   = document.getElementById('league-rank-disp');
+const $prog    = document.getElementById('progress-fill');
+const $rch     = document.getElementById('recharge-disp');
+const $bMin    = document.getElementById('boost-min-cost');
+const $btCost  = document.getElementById('boost-tap-cost');
+const $beCost  = document.getElementById('boost-energy-cost');
+const $brCost  = document.getElementById('boost-regen-cost');
+const $notif   = document.getElementById('notif');
+
+function saveState(){
+  localStorage.setItem('hk_bal', S.bal);
+  localStorage.setItem('hk_pwr', S.pwr);
+  localStorage.setItem('hk_nrg', S.energy);
+  localStorage.setItem('hk_mnrg', S.maxEnergy);
+  localStorage.setItem('hk_regen', S.regenRate);
+  localStorage.setItem('hk_rch', S.recharges);
+  localStorage.setItem('hk_lt', Date.now());
+  localStorage.setItem('hk_tcost', S.tapCost);
+  localStorage.setItem('hk_ecost', S.engCost);
+  localStorage.setItem('hk_rcost', S.regCost);
+}
+
+let prevLeague = getLeague(S.bal).name;
+
+function updateUI(){
+  $bal.textContent = Math.floor(S.bal).toLocaleString('uz-UZ');
+  $pwr.textContent = '+'+S.pwr.toFixed(1);
+  $eCur.textContent = Math.floor(S.energy);
+  $eMax.textContent = S.maxEnergy;
+  $eFill.style.width = (S.energy/S.maxEnergy*100)+'%';
+  $rch.textContent = S.recharges+' / 3';
+
+  const lg = getLeague(S.bal);
+  $lName.textContent = lg.name;
+  $lName.style.color = lg.color;
+  $lIcon.textContent = lg.icon;
+  $lRank.textContent = lg.icon;
+
+  if(lg.next){
+    const prev = LEAGUES[LEAGUES.indexOf(lg)>0?LEAGUES.indexOf(lg)-1:0];
+    const fromMin = lg.min;
+    const pct = Math.min(100,(S.bal-fromMin)/(lg.next-fromMin)*100);
+    $prog.style.width = pct+'%';
+    $lSub.textContent = 'Keyingi: '+lg.next.toLocaleString()+' gacha';
+  } else {
+    $prog.style.width = '100%';
+    $lSub.textContent = '🏆 Maksimal darajaga erishdingiz!';
+  }
+
+  const minCost = Math.min(S.tapCost, S.engCost, S.regCost);
+  $bMin.textContent = minCost.toLocaleString();
+  $btCost.innerHTML = '🪙 '+S.tapCost.toLocaleString();
+  $beCost.innerHTML = '🪙 '+S.engCost.toLocaleString();
+  $brCost.innerHTML = '🪙 '+S.regCost.toLocaleString();
+
+  // League up notification
+  const curLeague = getLeague(S.bal).name;
+  if(curLeague!==prevLeague){
+    showNotif('🎉 Yangi liga: '+curLeague+' '+lg.icon);
+    prevLeague = curLeague;
+  }
+}
+
+// ─── NOTIF ───────────────────────────────────
+let notifTimer = null;
+function showNotif(msg){
+  $notif.textContent = msg;
+  $notif.classList.add('show');
+  clearTimeout(notifTimer);
+  notifTimer = setTimeout(()=>$notif.classList.remove('show'), 2400);
+}
+
+// ─── FLOATING TEXT ───────────────────────────
+function spawnFloat(x, y, text){
+  const el = document.createElement('div');
+  el.className = 'float-txt';
+  el.textContent = text;
+  el.style.left = (x-30)+'px';
+  el.style.top  = (y-50)+'px';
+  document.body.appendChild(el);
+  setTimeout(()=>el.remove(), 900);
+}
+
+// ─── PARTICLE BURST ──────────────────────────
+function burst(x, y){
+  const colors = ['#f3ba2f','#ffd966','#ff9d00','#fff','#ffec80'];
+  for(let i=0;i<12;i++){
+    const el = document.createElement('div');
+    el.className = 'particle';
+    const angle = (i/12)*Math.PI*2;
+    const dist = 40+Math.random()*60;
+    el.style.cssText = `left:${x}px;top:${y}px;background:${colors[Math.floor(Math.random()*colors.length)]};--px:${Math.cos(angle)*dist}px;--py:${Math.sin(angle)*dist}px;`;
+    document.body.appendChild(el);
+    setTimeout(()=>el.remove(), 700);
+  }
+}
+
+// ─── CLICK HANDLER ───────────────────────────
+const btn = document.getElementById('hamster-btn');
+let cooldown = false;
+
+function handleTap(e){
+  e.preventDefault();
+  if(S.energy<1){ showNotif('⚡ Energiya tugadi! Kuting...'); return; }
+
+  const touches = e.touches||[e];
+  for(let i=0;i<Math.min(touches.length,1);i++){
+    const t = touches[i];
+    const cx = t.clientX, cy = t.clientY;
+
+    S.energy = Math.max(0, S.energy-1);
+    S.bal += S.pwr;
+    saveState();
+    updateUI();
+
+    spawnFloat(cx, cy, '+'+S.pwr.toFixed(1));
+    burst(cx, cy);
+  }
+
+  if(tg?.HapticFeedback) tg.HapticFeedback.impactOccurred('medium');
+
+  btn.classList.add('pressed');
+  clearTimeout(btn._pt);
+  btn._pt = setTimeout(()=>btn.classList.remove('pressed'), 100);
+}
+
+btn.addEventListener('touchstart', handleTap, {passive:false});
+btn.addEventListener('mousedown', handleTap);
+
+// ─── ENERGY REGEN ────────────────────────────
+setInterval(()=>{
+  if(S.energy<S.maxEnergy){
+    S.energy = Math.min(S.maxEnergy, S.energy+S.regenRate);
+    const fill = (S.energy/S.maxEnergy*100).toFixed(1);
+    $eFill.style.width = fill+'%';
+    $eCur.textContent = Math.floor(S.energy);
+    saveState();
+  }
+}, 1000);
+
+// ─── RECHARGE ────────────────────────────────
+function fullRecharge(){
+  if(S.recharges<=0){ showNotif('🔋 Bugunlik zaryadlar tugagan!'); return; }
+  S.energy = S.maxEnergy;
+  S.recharges--;
+  updateUI(); saveState();
+  showNotif('✅ Energiya to\'liq zaryadlandi!');
+  if(tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
+}
+
+// Daily recharge reset
+const today = new Date().toDateString();
+if(localStorage.getItem('hk_day')!==today){
+  S.recharges = 3;
+  localStorage.setItem('hk_day', today);
+}
+
+// ─── BOOSTS ──────────────────────────────────
+function openModal(){
+  document.getElementById('modal').classList.add('open');
+  updateUI();
+}
+function closeModal(){
+  document.getElementById('modal').classList.remove('open');
+}
+document.getElementById('modal').addEventListener('click', e=>{
+  if(e.target===e.currentTarget) closeModal();
+});
+
+function buyBoost(type){
+  let cost, fn;
+  if(type==='multitap'){
+    cost = S.tapCost;
+    fn = ()=>{ S.pwr+=0.5; S.tapCost=Math.ceil(cost*2.2); };
+  } else if(type==='energy'){
+    cost = S.engCost;
+    fn = ()=>{ S.maxEnergy+=500; S.energy=Math.min(S.energy+500,S.maxEnergy); S.engCost=Math.ceil(cost*2); };
+  } else if(type==='regen'){
+    cost = S.regCost;
+    fn = ()=>{ S.regenRate=parseFloat((S.regenRate*1.8).toFixed(2)); S.regCost=Math.ceil(cost*2.5); };
+  }
+  if(S.bal<cost){ showNotif('💰 Tangalaringiz yetarli emas!'); return; }
+  S.bal-=cost;
+  fn();
+  saveState(); updateUI();
+  const names={'multitap':'Multi-Tap','energy':'Energiya','regen':'Tez Tiklanish'};
+  showNotif('✅ '+names[type]+' sotib olindi!');
+  if(tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
+}
+
+// ─── INIT ─────────────────────────────────────
+updateUI();
+</script>
+</body>
+</html>
